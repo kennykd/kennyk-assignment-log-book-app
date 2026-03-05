@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { Assignment } from '../../../types/assignment';
+import assignmentData from '../../../data/assignment.js';
 
-export const assignments: Assignment[] = [];
+export const assignments: Assignment[] = assignmentData as Assignment[];
 const allowedStatuses: Assignment['status'][] = ['Create', 'On Process', 'Submitted'];
 
 function isValidDateString(value: string) {
