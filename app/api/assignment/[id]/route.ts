@@ -9,16 +9,17 @@ function isValidDateString(value: string) {
 }
 
 type RouteContext = {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 };
 
 export async function DELETE(_: Request, context: RouteContext) {
   try {
-    const assignmentId = Number(context.params.id);
+    const { id } = await context.params;
+    const assignmentId = Number(id);
 
-    if (Number.isNaN(assignmentId) || !Number.isInteger(assignmentId) || assignmentId < 1) {
+    if (Number.isNaN(assignmentId) || !Number.isInteger(assignmentId) || Number(assignmentId) < 1) {
       return NextResponse.json({ message: 'Invalid assignment id' }, { status: 400 });
     }
 
@@ -38,7 +39,8 @@ export async function DELETE(_: Request, context: RouteContext) {
 
 export async function PATCH(request: Request, context: RouteContext) {
   try {
-    const assignmentId = Number(context.params.id);
+    const { id } = await context.params;
+    const assignmentId = Number(id);
 
     if (Number.isNaN(assignmentId) || !Number.isInteger(assignmentId) || assignmentId < 1) {
       return NextResponse.json({ message: 'Invalid assignment id' }, { status: 400 });

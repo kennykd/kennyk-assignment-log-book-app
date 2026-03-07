@@ -67,6 +67,15 @@ const openApiDocument = {
           message: { type: 'string' },
         },
       },
+      ErrorResponse: {
+        type: 'object',
+        properties: {
+          message: { type: 'string' },
+          error: {
+            description: 'Runtime error payload returned by catch blocks',
+          },
+        },
+      },
       AssignmentsListResponse: {
         type: 'object',
         properties: {
@@ -92,7 +101,7 @@ const openApiDocument = {
         tags: ['Assignment'],
         summary: 'Get all assignments',
         description:
-          'Test Case: TC-01\\n- Call this endpoint to verify list retrieval and response structure.',
+          'Test Case: TC-01\\n- Call this endpoint to verify list retrieval and response structure.\\n- On unexpected runtime failure, returns `500` with `Error retrieving assignments`.',
         responses: {
           '200': {
             description: 'Assignments retrieved successfully',
@@ -127,13 +136,30 @@ const openApiDocument = {
               },
             },
           },
+          '500': {
+            description: 'Unexpected server error while retrieving assignments',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+                examples: {
+                  serverError: {
+                    summary: 'GET unexpected error',
+                    value: {
+                      message: 'Error retrieving assignments',
+                      error: {},
+                    },
+                  },
+                },
+              },
+            },
+          },
         },
       },
       post: {
         tags: ['Assignment'],
         summary: 'Create assignment',
         description:
-          'Test Cases: TC-02, TC-03, TC-04, TC-05, TC-06\\n- Use request examples below to validate success and missing-field errors.',
+          'Test Cases: TC-02, TC-03, TC-04, TC-05, TC-06\\n- Additional validation branches: invalid JSON body, invalid `status`, invalid `dueDate`, invalid `date`.\\n- Runtime failure returns `500` with `Error creating assignment`.',
         requestBody: {
           required: true,
           content: {
@@ -179,6 +205,31 @@ const openApiDocument = {
                     dueDate: '2026-03-15',
                   },
                 },
+                invalidStatus: {
+                  summary: 'Invalid status value',
+                  value: {
+                    title: 'Bad Status',
+                    dueDate: '2026-03-15',
+                    status: 'Done',
+                  },
+                },
+                invalidDueDate: {
+                  summary: 'Invalid dueDate value',
+                  value: {
+                    title: 'Bad Due Date',
+                    dueDate: 'not-a-date',
+                    status: 'Create',
+                  },
+                },
+                invalidDate: {
+                  summary: 'Invalid date value',
+                  value: {
+                    title: 'Bad Date',
+                    dueDate: '2026-03-15',
+                    status: 'Create',
+                    date: 'not-a-date',
+                  },
+                },
               },
             },
           },
@@ -209,7 +260,7 @@ const openApiDocument = {
             },
           },
           '400': {
-            description: 'Missing required fields',
+            description: 'Validation error or invalid JSON body',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/MessageResponse' },
@@ -218,6 +269,47 @@ const openApiDocument = {
                     summary: 'Missing required fields error',
                     value: {
                       message: 'Missing required fields: title, dueDate, status',
+                    },
+                  },
+                  invalidJson: {
+                    summary: 'Malformed JSON request body',
+                    value: {
+                      message: 'Invalid JSON body',
+                    },
+                  },
+                  invalidStatus: {
+                    summary: 'Status outside allowed enum values',
+                    value: {
+                      message: 'Invalid status value',
+                    },
+                  },
+                  invalidDueDate: {
+                    summary: 'dueDate cannot be parsed as date',
+                    value: {
+                      message: 'Invalid dueDate value',
+                    },
+                  },
+                  invalidDate: {
+                    summary: 'date cannot be parsed as date',
+                    value: {
+                      message: 'Invalid date value',
+                    },
+                  },
+                },
+              },
+            },
+          },
+          '500': {
+            description: 'Unexpected server error while creating assignment',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+                examples: {
+                  serverError: {
+                    summary: 'POST unexpected error',
+                    value: {
+                      message: 'Error creating assignment',
+                      error: {},
                     },
                   },
                 },
@@ -232,14 +324,23 @@ const openApiDocument = {
         tags: ['Assignment'],
         summary: 'Update assignment by id',
         description:
-          'Test Cases: TC-07, TC-08, TC-09, TC-10\\n- Use id=1 for success and id=9999 or id=abc for error scenarios.',
+          'Test Cases: TC-07, TC-08, TC-09, TC-10\\n- Additional validation branches: invalid JSON body, empty body, invalid `status`, invalid `dueDate`, invalid `date`.\\n- Runtime failure returns `500` with `Error updating assignment`.',
         parameters: [
           {
             in: 'path',
             name: 'id',
             required: true,
-            schema: { type: 'integer' },
-            example: 1,
+            schema: { type: 'string' },
+            examples: {
+              valid: {
+                value: '1',
+              },
+              invalid: {
+                value: 'abc',
+              },
+            },
+            description:
+              'Assignment id parsed as a positive integer. Non-numeric, non-integer, or values below 1 return `400`.',
           },
         ],
         requestBody: {
@@ -291,7 +392,7 @@ const openApiDocument = {
             },
           },
           '400': {
-            description: 'Invalid assignment id',
+            description: 'Invalid assignment id or request validation error',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/MessageResponse' },
@@ -300,6 +401,36 @@ const openApiDocument = {
                     summary: 'TC-10 invalid id',
                     value: {
                       message: 'Invalid assignment id',
+                    },
+                  },
+                  invalidJson: {
+                    summary: 'Malformed JSON request body',
+                    value: {
+                      message: 'Invalid JSON body',
+                    },
+                  },
+                  noFields: {
+                    summary: 'Empty JSON object provided',
+                    value: {
+                      message: 'No fields provided for update',
+                    },
+                  },
+                  invalidStatus: {
+                    summary: 'Status outside allowed enum values',
+                    value: {
+                      message: 'Invalid status value',
+                    },
+                  },
+                  invalidDueDate: {
+                    summary: 'dueDate cannot be parsed as date',
+                    value: {
+                      message: 'Invalid dueDate value',
+                    },
+                  },
+                  invalidDate: {
+                    summary: 'date cannot be parsed as date',
+                    value: {
+                      message: 'Invalid date value',
                     },
                   },
                 },
@@ -322,20 +453,46 @@ const openApiDocument = {
               },
             },
           },
+          '500': {
+            description: 'Unexpected server error while updating assignment',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+                examples: {
+                  serverError: {
+                    summary: 'PATCH unexpected error',
+                    value: {
+                      message: 'Error updating assignment',
+                      error: {},
+                    },
+                  },
+                },
+              },
+            },
+          },
         },
       },
       delete: {
         tags: ['Assignment'],
         summary: 'Delete assignment by id',
         description:
-          'Test Cases: TC-11, TC-12\\n- Delete an existing id for success, then repeat same id to validate not-found behavior.',
+          'Test Cases: TC-11, TC-12\\n- Delete an existing id for success, then repeat same id to validate not-found behavior.\\n- Runtime failure returns `500` with `Error deleting assignment`.',
         parameters: [
           {
             in: 'path',
             name: 'id',
             required: true,
-            schema: { type: 'integer' },
-            example: 1,
+            schema: { type: 'string' },
+            examples: {
+              valid: {
+                value: '1',
+              },
+              invalid: {
+                value: 'abc',
+              },
+            },
+            description:
+              'Assignment id parsed as a positive integer. Non-numeric, non-integer, or values below 1 return `400`.',
           },
         ],
         responses: {
@@ -381,6 +538,23 @@ const openApiDocument = {
                     summary: 'TC-12 already deleted or unknown id',
                     value: {
                       message: 'Assignment not found',
+                    },
+                  },
+                },
+              },
+            },
+          },
+          '500': {
+            description: 'Unexpected server error while deleting assignment',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+                examples: {
+                  serverError: {
+                    summary: 'DELETE unexpected error',
+                    value: {
+                      message: 'Error deleting assignment',
+                      error: {},
                     },
                   },
                 },
